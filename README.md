@@ -49,6 +49,39 @@ options:
   -f FILE, --file FILE  Path to the file to update (default: README.md).
 ```
 
+## Audit YOLO detection annotations
+
+`yaya-scan` indexes image paths and reads labels recursively and reports positive frames,
+explicit negatives, missing labels, invalid boxes, ambiguous pairs and orphan
+labels. It counts both images and boxes per class. It pairs files by relative
+stem and leaves the dataset files intact.
+
+```bash
+yaya-scan images_raw --classes 27 --format json
+yaya-scan dataset/images/train --labels dataset/labels/train --classes 27 --strict
+yaya-scan images_test --ignore-root-list stress-test.txt --format jsonl > annotation-index.jsonl
+```
+
+By default, the summary includes up to 20 diagnostic examples. JSONL produces
+one record per image or orphan label with paths relative to the two input roots.
+Use `--flat` for a single directory level. Unpaired standard root lists such as
+`train.txt` and `classes.txt` are ignored. Pass `--ignore-root-list NAME` for
+each additional split list stored next to images. Exit status `1` indicates invalid or
+ambiguous labels or orphan annotations. With `--strict`, missing labels also
+return `1`. Invalid arguments or an unusable input directory return `2`.
+
+The audit uses only the Python standard library. Run it from a source checkout
+with `python -m yaya_tools.yolo_scan images_raw --format json`. For automation
+in Python, `scan_yolo` returns the summary and `iter_yolo_annotations` yields
+individual records.
+
+```python
+from yaya_tools.yolo_scan import scan_yolo
+
+report = scan_yolo("dataset/images/train", "dataset/labels/train", class_count=27)
+print(report.class_images, report.class_boxes)
+```
+
 ## YAYA dataset management
 
 ```bash
